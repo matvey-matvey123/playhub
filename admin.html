@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель — PlayHub</title>
+  <meta name="description" content="Админ-панель PlayHub: добавление и управление играми в локальном каталоге браузера.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M25 18l22 14-22 14z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="games.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html" aria-label="PlayHub на главную">
+        <span class="brand-icon" aria-hidden="true">▶</span>
+        <span class="brand-name">Play<span class="accent">Hub</span></span>
+      </a>
+      <nav class="header-nav" style="margin-left:auto;">
+        <a class="nav-pill" href="index.html#catalog">Каталог</a>
+        <span class="nav-pill" id="adminUserBadge" style="display:none;"></span>
+        <button class="nav-pill nav-pill-muted" id="logoutBtn" type="button" style="display:none;">Выйти</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-layout">
+    <div class="wrap">
+      <div class="admin-hero">
+        <p class="eyebrow">Управление каталогом</p>
+        <h1>Админ-панель</h1>
+        <p>Здесь можно добавлять игры в каталог, редактировать и удалять их. Это <strong>локальная демо-панель</strong> без сервера: изменения сохраняются в <code>localStorage</code> этого браузера. Для переноса каталога используйте экспорт/импорт JSON.</p>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="login-wrap" id="loginView">
+        <div class="panel">
+          <h2>Вход</h2>
+          <p>Демо-вход для админ-панели. Данные проверяются локально в браузере.</p>
+          <div class="notice"><strong>Демо-доступ:</strong> логин <code>admin</code>, пароль <code>playhub123</code>. Это не настоящая защита (нет сервера).</div>
+          <form id="loginForm" novalidate>
+            <div class="field">
+              <label for="loginName">Логин</label>
+              <input class="input" id="loginName" type="text" autocomplete="username" placeholder="admin" required>
+            </div>
+            <div class="field">
+              <label for="loginPass">Пароль</label>
+              <input class="input" id="loginPass" type="password" autocomplete="current-password" placeholder="Пароль" required>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Войти</button>
+            <div class="form-msg" id="loginMsg" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ADMIN APP -->
+      <div id="adminApp" style="display:none;">
+        <div class="admin-grid">
+
+          <div class="panel">
+            <h2 id="formTitle">Добавить игру</h2>
+            <p>Добавьте игру по ссылке (URL/iframe) или загрузите локальный HTML-файл игры. Загруженный HTML сохраняется в браузере (data URL) — подходит для небольших файлов.</p>
+            <div class="notice"><strong>Важно:</strong> добавляйте только игры, на которые у вас есть права, или открытые/свои игры. Внешние игры остаются собственностью их авторов. Каталог хранится локально в этом браузере.</div>
+
+            <form id="gameForm" novalidate>
+              <input type="hidden" id="gameId">
+
+              <div class="field">
+                <label for="gameTitleInput">Название *</label>
+                <input class="input" id="gameTitleInput" type="text" placeholder="Например: Змейка" required maxlength="80">
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="gameCategory">Категория *</label>
+                  <input class="input" id="gameCategory" type="text" placeholder="Аркады" required maxlength="40" list="categoryList">
+                  <datalist id="categoryList">
+                    <option value="Аркады">
+                    <option value="Головоломки">
+                    <option value="Приключения">
+                    <option value="Гонки">
+                    <option value="Спорт">
+                    <option value="Стратегии">
+                    <option value="Экшен">
+                  </datalist>
+                </div>
+                <div class="field">
+                  <label for="gameThumb">Иконка (эмодзи)</label>
+                  <input class="input" id="gameThumb" type="text" placeholder="🎮" maxlength="8">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="gameDesc">Описание</label>
+                <textarea class="textarea" id="gameDesc" placeholder="Короткое описание игры..." maxlength="300"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="gameUrl">Ссылка на игру (URL)</label>
+                <input class="input" id="gameUrl" type="text" placeholder="https://example.com/game/ или games/mygame.html">
+                <div class="field-hint">Можно указать внешнюю ссылку (https://...) или путь к локальному файлу внутри сайта (например, <code>games/mygame.html</code>).</div>
+              </div>
+
+              <div class="field">
+                <label for="gameFile">Или загрузить HTML-файл игры</label>
+                <input class="input" id="gameFile" type="file" accept=".html,.htm,text/html" style="padding:10px 12px;">
+                <div class="field-hint">Файл будет сохранён как data URL в localStorage этого браузера. Лучше использовать небольшие HTML-игры (обычно до ~2 МБ).</div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="gameTags">Теги (через запятую)</label>
+                  <input class="input" id="gameTags" type="text" placeholder="аркада, классика">
+                </div>
+                <div class="field">
+                  <label for="gameThumbUrl">URL картинки (необязательно)</label>
+                  <input class="input" id="gameThumbUrl" type="text" placeholder="https://...">
+                </div>
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="gameFeatured">
+                <span>Показывать в блоке «Рекомендуем» на главной</span>
+              </label>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" id="saveGameBtn">Сохранить игру</button>
+                <button class="btn btn-ghost" type="button" id="resetFormBtn">Очистить</button>
+              </div>
+              <div class="form-msg" id="formMsg" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h2>Игры в каталоге</h2>
+            <p>Список игр из текущего каталога этого браузера. Можно редактировать или удалить.</p>
+            <div id="adminGamesList" class="admin-list"></div>
+          </div>
+
+          <div class="panel panel-full">
+            <h2>Экспорт / импорт каталога</h2>
+            <p>Можно выгрузить каталог в JSON-файл и загрузить обратно (например, на другом устройстве или после очистки браузера). Это удобный способ переносить каталог без сервера.</p>
+            <div class="form-actions">
+              <button class="btn btn-ghost" type="button" id="exportBtn">Скачать каталог (JSON)</button>
+              <label class="btn btn-ghost" style="cursor:pointer;">
+                Импортировать JSON
+                <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+              </label>
+              <button class="btn btn-danger" type="button" id="resetCatalogBtn">Сбросить к начальному каталогу</button>
+            </div>
+            <div class="form-msg" id="ioMsg" aria-live="polite"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div>
+        <div class="brand brand-sm"><span class="brand-icon" aria-hidden="true">▶</span><span class="brand-name">Play<span class="accent">Hub</span></span></div>
+        <p class="footer-note">Админ-панель PlayHub. Локальный демо-режим.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Главная</a>
+        <a href="index.html#catalog">Каталог</a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>PlayHub. Внешние игры принадлежат их авторам.</span>
+    </div>
+  </footer>
+
+</body>
+</html>
