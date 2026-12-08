@@ -3,7 +3,9 @@
   "use strict";
 
   var STORAGE_KEY = "playhub_games_v1";
+  var PAGE_SIZE = 60;
 
+  /* -------- базовые (реальные) игры: localStorage или seed -------- */
   function loadGames() {
     var raw;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
@@ -25,20 +27,29 @@
     }
   }
 
-  function safeUrl(url) {
-    url = String(url || "").trim();
-    if (!url) return "";
-    if (/^https?:\/\//i.test(url)) return url;
-    if (/^data:text\/html/i.test(url)) return url;
-    if (url.indexOf("//") === 0) return "";
-    if (/^[a-z0-9_\-\.\/]+\.html?(\?[^<>"']*)?$/i.test(url)) return url;
-    return "";
+  /* -------- полный каталог = реальные + сгенерированные -------- */
+  var _catalog = null;
+  function getCatalog() {
+    if (_catalog) return _catalog;
+    var base = loadGames();
+    var gen = (window.PlayHubCatalog && window.PlayHubCatalog.getGenerated)
+      ? window.PlayHubCatalog.getGenerated() : [];
+    _catalog = base.concat(gen);
+    return _catalog;
   }
 
+  function invalidateCatalog() { _catalog = null; }
+
   function getGameById(id) {
-    var games = loadGames();
+    var sid = String(id);
+    // быстрый путь для сгенерированных
+    if (sid.indexOf("gen-") === 0 && window.PlayHubCatalog && window.PlayHubCatalog.getById) {
+      var g = window.PlayHubCatalog.getById(sid);
+      if (g) return g;
+    }
+    var games = getCatalog();
     for (var i = 0; i < games.length; i++) {
-      if (String(games[i].id) === String(id)) return games[i];
+      if (String(games[i].id) === sid) return games[i];
     }
     return null;
   }
@@ -59,13 +70,21 @@
   function normalizeUrl(url) {
     url = String(url || "").trim();
     if (!url) return "";
-    // allow local relative paths (games/..., ./...) and http(s) and data:
     if (/^(https?:|data:|blob:)/i.test(url)) return url;
     if (/^[a-zA-Z0-9_\-\/\.]+\.html?(\?.*)?$/i.test(url)) return url;
     if (/^games\//i.test(url)) return url;
-    // if user typed domain without protocol
     if (/^[a-z0-9][a-z0-9\-\.]+\.[a-z]{2,}(\/.*)?$/i.test(url)) return "https://" + url;
     return url;
+  }
+
+  function safeUrl(url) {
+    url = String(url || "").trim();
+    if (!url) return "";
+    if (/^https?:\/\//i.test(url)) return url;
+    if (/^data:text\/html/i.test(url)) return url;
+    if (url.indexOf("//") === 0) return "";
+    if (/^[a-z0-9_\-\.\/]+\.html?(\?[^<>"']*)?$/i.test(url)) return url;
+    return "";
   }
 
   function categoryGradients() {
@@ -87,17 +106,25 @@
     return grads[n % grads.length];
   }
 
+  /* картинка/обложка для игры */
+  function coverFor(game) {
+    if (!game) return "";
+    if (game.generated && window.PlayHubCatalog && window.PlayHubCatalog.coverSvg) {
+      return window.PlayHubCatalog.coverSvg(game);
+    }
+    return game.thumbUrl || "";
+  }
+
   function gameHref(game) {
+    if (game && game.generated) return "play.html?g=" + encodeURIComponent(game.id);
     return "game.html?id=" + encodeURIComponent(game.id);
   }
 
-  function thumbHtml(game, extraClass) {
-    var cls = extraClass || "game-thumb";
-    var style = ' style="background:' + esc(gradientFor(game.category || game.title)) + '"';
-    if (game.thumbUrl) {
-      return '<div class="' + cls + '"' + style + '><img class="game-thumb-img" src="' + esc(game.thumbUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span aria-hidden="true">' + esc(game.thumb || "🎮") + '</span></div>';
-    }
-    return '<div class="' + cls + '"' + style + '><span aria-hidden="true">' + esc(game.thumb || "🎮") + '</span></div>';
+  function badgeFor(g) {
+    if (g.generated) return '<span class="game-badge badge-gen">Мини-игра</span>';
+    if (g.featured) return '<span class="game-badge">Хит</span>';
+    if (g.type === "internal") return '<span class="game-badge badge-new">Встроенная</span>';
+    return "";
   }
 
   /* ---------------- Catalog page ---------------- */
@@ -113,37 +140,40 @@
     var statGames = document.getElementById("statGames");
     var statCats = document.getElementById("statCats");
     var heroFeatured = document.getElementById("heroFeatured");
+    var loadMoreBtn = document.getElementById("loadMoreBtn");
+    var paginationInfo = document.getElementById("paginationInfo");
 
-    var games = loadGames();
+    var games = getCatalog();
     var activeCategory = "all";
     var query = "";
+    var shown = PAGE_SIZE;
+    var currentList = [];
 
-    function uniqueCategories() {
-      var seen = {};
-      var cats = [];
-      for (var i = 0; i < games.length; i++) {
-        var c = String(games[i].category || "Другое").trim();
-        if (!seen[c]) { seen[c] = true; cats.push(c); }
-      }
-      return cats;
+    var catCounts = {};
+    for (var ci = 0; ci < games.length; ci++) {
+      var cc = String(games[ci].category || "Другое").trim();
+      catCounts[cc] = (catCounts[cc] || 0) + 1;
     }
+    var catOrder = Object.keys(catCounts);
 
     function renderStats() {
       if (statGames) statGames.textContent = String(games.length);
-      if (statCats) statCats.textContent = String(uniqueCategories().length);
+      if (statCats) statCats.textContent = String(catOrder.length);
     }
 
     function renderFeatured() {
       if (!heroFeatured) return;
-      var pool = games.filter(function (g) { return g.featured; });
+      var pool = games.filter(function (g) { return g.featured && !g.generated; });
+      if (!pool.length) pool = games.filter(function (g) { return !g.generated; });
       var pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : games[0];
       if (!pick) {
         heroFeatured.innerHTML = '<div class="feature-card"><div class="feature-art"><span>🎮</span></div><div class="feature-body"><div class="feature-title">Пока нет игр</div><p class="feature-desc">Добавьте первую игру через админ-панель.</p></div></div>';
         return;
       }
       var artStyle = ' style="background:' + esc(gradientFor(pick.category || pick.title)) + '"';
-      var artInner = pick.thumbUrl
-        ? '<img class="game-thumb-img" src="' + esc(pick.thumbUrl) + '" alt="" onerror="this.style.display=\'none\'"><span aria-hidden="true">' + esc(pick.thumb || "🎮") + '</span>'
+      var cover = coverFor(pick);
+      var artInner = cover
+        ? '<img class="game-thumb-img" src="' + esc(cover) + '" alt="" onerror="this.style.display=\'none\'"><span aria-hidden="true">' + esc(pick.thumb || "🎮") + '</span>'
         : '<span aria-hidden="true">' + esc(pick.thumb || "🎮") + '</span>';
       heroFeatured.innerHTML =
         '<a class="feature-card" href="' + esc(gameHref(pick)) + '">' +
@@ -162,32 +192,69 @@
 
     function renderCategories() {
       if (!categoryBar) return;
-      var cats = uniqueCategories();
       var html = '<button class="cat-pill active" data-cat="all" type="button">Все <span class="cat-count">' + games.length + '</span></button>';
-      for (var i = 0; i < cats.length; i++) {
-        var c = cats[i];
-        var count = 0;
-        for (var j = 0; j < games.length; j++) if (String(games[j].category || "Другое").trim() === c) count++;
-        html += '<button class="cat-pill" data-cat="' + esc(c) + '" type="button">' + esc(c) + ' <span class="cat-count">' + count + '</span></button>';
+      for (var i = 0; i < catOrder.length; i++) {
+        var c = catOrder[i];
+        html += '<button class="cat-pill" data-cat="' + esc(c) + '" type="button">' + esc(c) + ' <span class="cat-count">' + catCounts[c] + '</span></button>';
       }
       categoryBar.innerHTML = html;
     }
 
     function matches(game) {
-      var q = query.toLowerCase().trim();
       var catOk = activeCategory === "all" || String(game.category || "Другое").trim() === activeCategory;
       if (!catOk) return false;
-      if (!q) return true;
+      if (!query) return true;
       var hay = (game.title + " " + (game.description || "") + " " + (game.category || "") + " " + (game.tags || []).join(" ")).toLowerCase();
-      return hay.indexOf(q) !== -1;
+      return hay.indexOf(query) !== -1;
+    }
+
+    function cardHtml(g) {
+      var artStyle = ' style="background:' + esc(gradientFor(g.category || g.title)) + '"';
+      var cover = coverFor(g);
+      var thumbInner = cover
+        ? '<img class="game-thumb-img" src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span aria-hidden="true">' + esc(g.thumb || "🎮") + '</span>'
+        : '<span aria-hidden="true">' + esc(g.thumb || "🎮") + '</span>';
+      return '<a class="game-card" href="' + esc(gameHref(g)) + '" data-id="' + esc(g.id) + '">' +
+          '<div class="game-thumb"' + artStyle + '>' +
+            badgeFor(g) +
+            thumbInner +
+            '<div class="game-play-overlay"><span class="play-btn">▶</span></div>' +
+          '</div>' +
+          '<div class="game-body">' +
+            '<div class="game-cat">' + esc(g.category || "Игра") + '</div>' +
+            '<div class="game-title">' + esc(g.title) + '</div>' +
+            '<div class="game-desc">' + esc(g.description || "") + '</div>' +
+          '</div>' +
+        '</a>';
+    }
+
+    function updatePager() {
+      if (paginationInfo) {
+        paginationInfo.textContent = "Показано " + Math.min(shown, currentList.length) + " из " + currentList.length;
+      }
+      if (loadMoreBtn) {
+        var hasMore = shown < currentList.length;
+        loadMoreBtn.style.display = hasMore ? "" : "none";
+      }
+    }
+
+    function renderList() {
+      grid.innerHTML = "";
+      shown = PAGE_SIZE;
+      var end = Math.min(shown, currentList.length);
+      var html = "";
+      for (var k = 0; k < end; k++) html += cardHtml(currentList[k]);
+      grid.innerHTML = html;
+      updatePager();
     }
 
     function renderGames() {
       var list = [];
       for (var i = 0; i < games.length; i++) if (matches(games[i])) list.push(games[i]);
+      currentList = list;
 
       if (catalogTitle) {
-        if (query.trim()) catalogTitle.textContent = "Результаты поиска";
+        if (query) catalogTitle.textContent = "Результаты поиска";
         else if (activeCategory === "all") catalogTitle.textContent = "Все игры";
         else catalogTitle.textContent = activeCategory;
       }
@@ -196,33 +263,12 @@
       if (!list.length) {
         grid.innerHTML = "";
         if (emptyState) emptyState.hidden = false;
+        if (loadMoreBtn) loadMoreBtn.style.display = "none";
+        if (paginationInfo) paginationInfo.textContent = "";
         return;
       }
       if (emptyState) emptyState.hidden = true;
-
-      var html = "";
-      for (var k = 0; k < list.length; k++) {
-        var g = list[k];
-        var badge = g.featured ? '<span class="game-badge">Хит</span>' : (g.type === "internal" ? '<span class="game-badge badge-new">Встроенная</span>' : '');
-        var artStyle = ' style="background:' + esc(gradientFor(g.category || g.title)) + '"';
-        var thumbInner = g.thumbUrl
-          ? '<img class="game-thumb-img" src="' + esc(g.thumbUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span aria-hidden="true">' + esc(g.thumb || "🎮") + '</span>'
-          : '<span aria-hidden="true">' + esc(g.thumb || "🎮") + '</span>';
-        html +=
-          '<a class="game-card" href="' + esc(gameHref(g)) + '" data-id="' + esc(g.id) + '">' +
-            '<div class="game-thumb"' + artStyle + '>' +
-              badge +
-              thumbInner +
-              '<div class="game-play-overlay"><span class="play-btn">▶</span></div>' +
-            '</div>' +
-            '<div class="game-body">' +
-              '<div class="game-cat">' + esc(g.category || "Игра") + '</div>' +
-              '<div class="game-title">' + esc(g.title) + '</div>' +
-              '<div class="game-desc">' + esc(g.description || "") + '</div>' +
-            '</div>' +
-          '</a>';
-      }
-      grid.innerHTML = html;
+      renderList();
     }
 
     function pluralGames(n) {
@@ -253,15 +299,26 @@
 
     if (searchInput) {
       searchInput.addEventListener("input", function () {
-        query = searchInput.value || "";
+        query = (searchInput.value || "").toLowerCase().trim();
         renderGames();
       });
-      // allow Enter to jump to catalog
       searchInput.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           var catalog = document.getElementById("catalog");
           if (catalog) catalog.scrollIntoView({ behavior: "smooth", block: "start" });
         }
+      });
+    }
+
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener("click", function () {
+        var prev = shown;
+        shown += PAGE_SIZE;
+        var end = Math.min(shown, currentList.length);
+        var html = "";
+        for (var k = prev; k < end; k++) html += cardHtml(currentList[k]);
+        if (html) grid.insertAdjacentHTML("beforeend", html);
+        updatePager();
       });
     }
 
@@ -271,13 +328,20 @@
     renderGames();
   }
 
-  /* ---------------- Game page ---------------- */
+  /* ---------------- Game page (реальные игры) ---------------- */
   function initGamePage() {
     var frame = document.getElementById("gameFrame");
-    if (!frame) return; // not on game page
+    if (!frame) return;
 
     var params = new URLSearchParams(window.location.search);
     var id = params.get("id");
+
+    // сгенерированную игру сразу отправляем в её движок
+    if (id && String(id).indexOf("gen-") === 0) {
+      window.location.replace("play.html?g=" + encodeURIComponent(id));
+      return;
+    }
+
     var game = id ? getGameById(id) : null;
 
     var titleEl = document.getElementById("gameTitle");
@@ -296,7 +360,7 @@
     if (!game) {
       if (titleEl) titleEl.textContent = "Игра не найдена";
       if (crumbsEl) crumbsEl.textContent = "Не найдено";
-      if (descEl) descEl.textContent = "Такой игры нет в каталоге. Возможно, она была удалена из локального каталога этого браузера.";
+      if (descEl) descEl.textContent = "Такой игры нет в каталоге.";
       if (emptyEl) emptyEl.style.display = "flex";
       if (frame) frame.style.display = "none";
       if (openNewEl) openNewEl.style.display = "none";
@@ -326,7 +390,7 @@
       if (openNewEl) { openNewEl.href = url; openNewEl.style.display = ""; }
       if (emptyEl) emptyEl.style.display = "none";
     } else {
-      if (emptyEl) emptyStateShow(emptyEl);
+      if (emptyEl) emptyEl.style.display = "flex";
       frame.style.display = "none";
       if (openNewEl) openNewEl.style.display = "none";
     }
@@ -343,19 +407,21 @@
     }
   }
 
-  function emptyStateShow(el) { el.style.display = "flex"; }
-
-  /* ---------------- Shared expose (for admin) ---------------- */
+  /* ---------------- Shared expose ---------------- */
   window.PlayHub = {
     STORAGE_KEY: STORAGE_KEY,
     loadGames: loadGames,
     saveGames: saveGames,
+    getCatalog: getCatalog,
+    invalidateCatalog: invalidateCatalog,
     getGameById: getGameById,
     esc: esc,
     uid: uid,
     normalizeUrl: normalizeUrl,
     safeUrl: safeUrl,
-    gradientFor: gradientFor
+    gradientFor: gradientFor,
+    coverFor: coverFor,
+    gameHref: gameHref
   };
 
   document.addEventListener("DOMContentLoaded", function () {
