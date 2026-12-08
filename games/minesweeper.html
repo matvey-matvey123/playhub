@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сапёр</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,#24204a,#0f1322 60%);color:#eef1f8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+    .wrap{width:min(560px,100%);text-align:center}
+    h1{margin:0 0 6px;font-size:28px}.sub{color:#9aa3ba;margin:0 0 16px;font-size:14px}
+    .hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+    .pill{background:#171d2f;border:1px solid #2a3352;padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px}
+    .board{display:grid;gap:3px;max-width:440px;margin:0 auto;touch-action:manipulation}
+    .cell{aspect-ratio:1;border-radius:6px;border:1px solid #34406a;background:#232a46;color:#eef1f8;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;padding:0;transition:background .12s}
+    .cell:hover{background:#2b3456}
+    .cell.open{background:#121828;border-color:#1d2437;cursor:default}
+    .cell.flag{color:#ffb454}
+    .cell.mine{background:#5a2028;color:#fff}
+    .cell[data-n="1"]{color:#7c9cff}.cell[data-n="2"]{color:#35c77a}.cell[data-n="3"]{color:#ff6b7a}.cell[data-n="4"]{color:#b58cff}.cell[data-n="5"]{color:#ffb454}.cell[data-n="6"]{color:#4fd1c5}.cell[data-n="7"]{color:#e2e8f0}.cell[data-n="8"]{color:#9aa3ba}
+    .actions{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    button.btn{background:#7c5cff;color:#fff;border:0;padding:11px 20px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+    button.secondary{background:#232a42;border:1px solid #2a3352}
+    .msg{min-height:24px;margin-top:12px;color:#9aa3ba;font-size:14px}
+    .hint{margin-top:8px;color:#7f88a1;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>💣 Сапёр</h1>
+    <p class="sub">Открывай клетки. ПКМ / долгий тап — флажок.</p>
+    <div class="hud">
+      <div class="pill">Мины: <span id="mines">0</span></div>
+      <div class="pill">Флажки: <span id="flags">0</span></div>
+      <div class="pill">Время: <span id="time">0</span></div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="msg" id="msg">Поле 9×9, 10 мин.</div>
+    <div class="hint">Совет: первый ход всегда безопасен. ПКМ или долгий тап ставит флажок.</div>
+    <div class="actions"><button class="btn" id="restart">Новая игра</button></div>
+  </div>
+  <script>
+    (function(){
+      const SIZE=9, MINES=10;
+      const boardEl=document.getElementById('board');
+      let grid, opened, flagged, started, over, minesLeft, seconds, timer, lockTimer;
+      function reset(){
+        clearInterval(timer);
+        grid=[]; opened=0; flagged=0; started=false; over=false; minesLeft=MINES; seconds=0;
+        document.getElementById('mines').textContent=MINES;
+        document.getElementById('flags').textContent=0;
+        document.getElementById('time').textContent=0;
+        document.getElementById('msg').textContent='Поле 9×9, 10 мин.';
+        for(let i=0;i<SIZE*SIZE;i++) grid.push({mine:false, open:false, flag:false, n:0});
+        boardEl.style.gridTemplateColumns='repeat('+SIZE+',1fr)';
+        boardEl.style.maxWidth='440px';
+        render();
+      }
+      function placeMines(safeIdx){
+        const safe=new Set([safeIdx, ...neighbors(safeIdx)]);
+        let placed=0;
+        while(placed<MINES){
+          const i=Math.floor(Math.random()*grid.length);
+          if(grid[i].mine || safe.has(i)) continue;
+          grid[i].mine=true; placed++;
+        }
+        for(let i=0;i<grid.length;i++){ if(!grid[i].mine) grid[i].n=neighbors(i).filter(n=>grid[n].mine).length; }
+      }
+      function neighbors(i){
+        const x=i%SIZE, y=Math.floor(i/SIZE), out=[];
+        for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+          if(dx===0&&dy===0) continue;
+          const nx=x+dx, ny=y+dy;
+          if(nx>=0&&nx<SIZE&&ny>=0&&ny<SIZE) out.push(ny*SIZE+nx);
+        }
+        return out;
+      }
+      function startTimer(){
+        clearInterval(timer);
+        timer=setInterval(()=>{ seconds++; document.getElementById('time').textContent=seconds; },1000);
+      }
+      function openCell(i){
+        if(over || grid[i].open || grid[i].flag) return;
+        if(!started){ started=true; placeMines(i); startTimer(); }
+        if(grid[i].mine){ lose(i); return; }
+        flood(i);
+        render();
+        if(opened === SIZE*SIZE-MINES) win();
+      }
+      function flood(start){
+        const stack=[start];
+        while(stack.length){
+          const i=stack.pop();
+          if(grid[i].open || grid[i].flag) continue;
+          grid[i].open=true; opened++;
+          if(grid[i].n===0){ neighbors(i).forEach(n=>{ if(!grid[n].open && !grid[n].flag) stack.push(n); }); }
+        }
+      }
+      function toggleFlag(i){
+        if(over || grid[i].open) return;
+        if(!grid[i].flag && flagged>=MINES) return;
+        grid[i].flag=!grid[i].flag;
+        flagged += grid[i].flag ? 1 : -1;
+        document.getElementById('flags').textContent=flagged;
+        render();
+      }
+      function lose(idx){
+        over=true; clearInterval(timer);
+        grid.forEach(g=>{ if(g.mine) g.open=true; });
+        if(idx!=null) grid[idx].open=true;
+        render();
+        document.getElementById('msg').textContent='Взрыв! Игра окончена.';
+      }
+      function win(){
+        over=true; clearInterval(timer);
+        render();
+        document.getElementById('msg').textContent='Победа! Все мины найдены за '+seconds+' с.';
+      }
+      function render(){
+        boardEl.innerHTML='';
+        grid.forEach((g,i)=>{
+          const b=document.createElement('button');
+          b.className='cell';
+          if(g.open){ b.classList.add('open'); if(g.mine){ b.classList.add('mine'); b.textContent='💥'; } else if(g.n>0){ b.textContent=g.n; b.setAttribute('data-n', g.n); } }
+          else if(g.flag){ b.classList.add('flag'); b.textContent='⚑'; }
+          b.addEventListener('click', ()=>openCell(i));
+          b.addEventListener('contextmenu', (e)=>{ e.preventDefault(); toggleFlag(i); });
+          let pressTimer=null;
+          b.addEventListener('touchstart', ()=>{ pressTimer=setTimeout(()=>{ toggleFlag(i); pressTimer=null; }, 450); }, {passive:true});
+          b.addEventListener('touchend', ()=>{ if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; } });
+          b.addEventListener('touchmove', ()=>{ if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; } });
+          boardEl.appendChild(b);
+        });
+      }
+      document.getElementById('restart').addEventListener('click', reset);
+      reset();
+    })();
+  </script>
+</body>
+</html>
