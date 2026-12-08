@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Игра — PlayHub</title>
+  <meta name="description" content="Игра на PlayHub — браузерный каталог игр без рекламы.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M25 18l22 14-22 14z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="games.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html" aria-label="PlayHub на главную">
+        <span class="brand-icon" aria-hidden="true">▶</span>
+        <span class="brand-name">Play<span class="accent">Hub</span></span>
+      </a>
+      <nav class="header-nav" style="margin-left:auto;">
+        <a class="nav-pill" href="index.html#catalog">Каталог</a>
+        <a class="nav-pill nav-pill-muted" href="admin.html">Админ-панель</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="player-layout">
+    <div class="wrap">
+      <div class="breadcrumbs">
+        <a href="index.html">Главная</a>
+        <span class="sep">/</span>
+        <a href="index.html#catalog">Каталог</a>
+        <span class="sep">/</span>
+        <span id="gameCrumbsTitle">Игра</span>
+      </div>
+
+      <div class="player-shell">
+        <div class="player-topbar">
+          <div class="player-title-wrap">
+            <div class="player-icon" id="gameIcon">🎮</div>
+            <div style="min-width:0;">
+              <div class="player-title" id="gameTitle">Загрузка...</div>
+              <div class="player-sub" id="gameCat">Игра</div>
+            </div>
+          </div>
+          <div class="player-actions">
+            <a class="btn btn-ghost btn-sm" id="openNewTab" href="#" target="_blank" rel="noopener noreferrer">Открыть в новой вкладке ↗</a>
+            <button class="btn btn-primary btn-sm" id="fullscreenBtn" type="button">На весь экран</button>
+          </div>
+        </div>
+
+        <div class="player-frame-wrap" id="playerFrameWrap">
+          <iframe class="player-frame" id="gameFrame" src="about:blank" title="Игра" loading="lazy" allow="autoplay; fullscreen; gamepad; focus-without-user-activation" allowfullscreen></iframe>
+          <div class="player-empty" id="playerEmpty" style="display:none;">
+            <div class="big">🕹️</div>
+            <h2>Игра не найдена</h2>
+            <p>Этой игры нет в каталоге. Вернитесь в каталог и выберите другую игру.</p>
+            <a class="btn btn-primary" href="index.html#catalog">В каталог</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-info">
+        <div class="player-desc-card">
+          <p class="eyebrow">Об игре</p>
+          <h2 id="aboutName">Об игре</h2>
+          <p id="gameDesc">Загрузка описания...</p>
+          <div class="player-meta" id="gameTags"></div>
+        </div>
+        <div class="player-side">
+          <h3>Как играть</h3>
+          <p>Игра запускается прямо на этой странице. Если игра не загрузилась во встроенном окне (некоторые сайты запрещают встраивание), нажмите «Открыть в новой вкладке».</p>
+          <p>Управление зависит от конкретной игры — обычно клавиатура, мышь или касание на телефоне.</p>
+          <div class="source-note" id="gameSource"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div>
+        <div class="brand brand-sm"><span class="brand-icon" aria-hidden="true">▶</span><span class="brand-name">Play<span class="accent">Hub</span></span></div>
+        <p class="footer-note">Каталог браузерных игр без рекламы.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html#catalog">Каталог</a>
+        <a href="admin.html">Админ-панель</a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>PlayHub. Внешние игры принадлежат их авторам и открываются по ссылке на источник.</span>
+    </div>
+  </footer>
+
+</body>
+</html>
