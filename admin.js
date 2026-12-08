@@ -46,7 +46,7 @@
   }
 
   function loadGames() { return window.PlayHub.loadGames(); }
-  function saveGames(games) { window.PlayHub.saveGames(games); }
+  function saveGames(games) { return window.PlayHub.saveGames(games); }
 
   function renderGamesList() {
     var list = $("adminGamesList");
