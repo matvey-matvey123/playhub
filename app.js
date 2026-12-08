@@ -10,7 +10,7 @@
     if (raw) {
       try {
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) { /* ignore */ }
     }
     return (window.PLAYHUB_SEED_GAMES || []).slice();
