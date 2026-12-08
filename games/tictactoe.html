@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Крестики-нолики</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,#24204a,#0f1322 60%);color:#eef1f8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+    .wrap{width:min(420px,100%);text-align:center}
+    h1{margin:0 0 6px;font-size:28px}.sub{color:#9aa3ba;margin:0 0 16px;font-size:14px}
+    .status{min-height:28px;margin-bottom:16px;font-size:18px;font-weight:700}
+    .board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto}
+    .cell{aspect-ratio:1;border-radius:16px;border:1px solid #34406a;background:#171d2f;color:#eef1f8;font-size:48px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .1s}
+    .cell:hover{background:#202846}.cell:active{transform:scale(.98)}
+    .cell.x{color:#7c9cff}.cell.o{color:#35c77a}
+    .cell.win{background:#2a255a;border-color:#7c5cff}
+    .actions{margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    button.btn{background:#7c5cff;color:#fff;border:0;padding:11px 20px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+    button.secondary{background:#232a42;border:1px solid #2a3352}
+    .score{display:flex;gap:10px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+    .pill{background:#171d2f;border:1px solid #2a3352;padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>❌ Крестики-нолики</h1>
+    <p class="sub">Два игрока на одном устройстве.</p>
+    <div class="score">
+      <div class="pill">X: <span id="sx">0</span></div>
+      <div class="pill">Ничьи: <span id="sd">0</span></div>
+      <div class="pill">O: <span id="so">0</span></div>
+    </div>
+    <div class="status" id="status">Ход: X</div>
+    <div class="board" id="board"></div>
+    <div class="actions">
+      <button class="btn" id="reset">Новая партия</button>
+      <button class="btn secondary" id="resetScore">Сбросить счёт</button>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const boardEl=document.getElementById('board');
+      const statusEl=document.getElementById('status');
+      let board, turn, over;
+      let score={x:0,d:0,o:0};
+      const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      function render(){
+        boardEl.innerHTML='';
+        board.forEach((v,i)=>{
+          const b=document.createElement('button');
+          b.className='cell'+(v?' '+v.toLowerCase():'');
+          b.textContent=v||'';
+          b.setAttribute('aria-label','Клетка '+(i+1));
+          b.addEventListener('click',()=>move(i));
+          boardEl.appendChild(b);
+        });
+      }
+      function move(i){
+        if(over || board[i]) return;
+        board[i]=turn;
+        const w = getWin();
+        render();
+        if (w){
+          over=true;
+          w.forEach(idx=>boardEl.children[idx].classList.add('win'));
+          statusEl.textContent='Победил: '+turn+'!';
+          if(turn==='X') score.x++; else score.o++;
+          updateScore();
+          return;
+        }
+        if (board.every(Boolean)){
+          over=true; score.d++; updateScore(); statusEl.textContent='Ничья!'; return;
+        }
+        turn = turn==='X' ? 'O' : 'X';
+        statusEl.textContent='Ход: '+turn;
+      }
+      function getWin(){
+        for(const line of wins){ const [a,b,c]=line; if(board[a]&&board[a]===board[b]&&board[a]===board[c]) return line; }
+        return null;
+      }
+      function newGame(){ board=Array(9).fill(''); turn='X'; over=false; statusEl.textContent='Ход: X'; render(); }
+      function updateScore(){ document.getElementById('sx').textContent=score.x; document.getElementById('sd').textContent=score.d; document.getElementById('so').textContent=score.o; }
+      document.getElementById('reset').addEventListener('click', newGame);
+      document.getElementById('resetScore').addEventListener('click', ()=>{ score={x:0,d:0,o:0}; updateScore(); newGame(); });
+      newGame();
+    })();
+  </script>
+</body>
+</html>
