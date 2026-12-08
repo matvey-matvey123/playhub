@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlayHub — игры в браузере без рекламы</title>
+  <meta name="description" content="PlayHub — каталог браузерных игр без рекламы. Играйте прямо в браузере, ищите по категориям, добавляйте свои игры через админ-панель.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M25 18l22 14-22 14z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="games.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html" aria-label="PlayHub на главную">
+        <span class="brand-icon" aria-hidden="true">▶</span>
+        <span class="brand-name">Play<span class="accent">Hub</span></span>
+      </a>
+
+      <div class="search-wrap">
+        <label class="sr-only" for="searchInput">Поиск игр</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input class="search-input" id="searchInput" type="search" placeholder="Найти игру..." autocomplete="off">
+      </div>
+
+      <nav class="header-nav">
+        <a class="nav-pill" href="#catalog">Каталог</a>
+        <a class="nav-pill nav-pill-muted" href="admin.html">Админ-панель</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- HERO / FEATURED -->
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Игры в браузере</p>
+          <h1>Играй сразу.<br><span class="accent">Без рекламы.</span></h1>
+          <p class="hero-lead">Каталог браузерных игр: запускай в один клик, ищи по категориям и добавляй свои через админ-панель. Никаких баннеров и всплывающей рекламы.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#catalog">Открыть каталог</a>
+            <a class="btn btn-ghost" href="admin.html">Добавить игру</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><span class="stat-num" id="statGames">0</span><span class="stat-label">игр в каталоге</span></div>
+            <div class="stat"><span class="stat-num" id="statCats">0</span><span class="stat-label">категорий</span></div>
+            <div class="stat"><span class="stat-num">0</span><span class="stat-label">рекламы</span></div>
+          </div>
+        </div>
+
+        <div class="hero-featured" id="heroFeatured">
+          <!-- заполнится JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="section section-tight">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Категории</p>
+            <h2>Во что поиграть</h2>
+          </div>
+        </div>
+        <div class="cats" id="categoryBar" aria-label="Категории">
+          <!-- заполнится JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- CATALOG -->
+    <section class="section" id="catalog">
+      <div class="wrap">
+        <div class="section-head row-between">
+          <div>
+            <p class="eyebrow">Каталог</p>
+            <h2 id="catalogTitle">Все игры</h2>
+          </div>
+          <p class="result-count" id="resultCount"></p>
+        </div>
+
+        <div class="games-grid" id="gamesGrid">
+          <!-- карточки игр -->
+        </div>
+
+        <p class="empty-state" id="emptyState" hidden>Ничего не найдено. Попробуйте другой запрос или категорию.</p>
+      </div>
+    </section>
+
+    <!-- INFO -->
+    <section class="section section-muted">
+      <div class="wrap info-grid">
+        <div class="info-card">
+          <div class="info-icon">🚫</div>
+          <h3>Без рекламы</h3>
+          <p>На сайте нет рекламных баннеров, попапов и навязанных вставок. Только каталог и игры.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-icon">⚡</div>
+          <h3>Запуск в браузере</h3>
+          <p>Игры открываются прямо на сайте. Встроенные игры работают локально, внешние — по ссылке.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-icon">🛠️</div>
+          <h3>Свои игры</h3>
+          <p>Через админ-панель можно добавить игру по ссылке или загрузить HTML-файл (в этом браузере).</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div>
+        <div class="brand brand-sm"><span class="brand-icon" aria-hidden="true">▶</span><span class="brand-name">Play<span class="accent">Hub</span></span></div>
+        <p class="footer-note">Каталог браузерных игр без рекламы. Данные админ-панели хранятся в вашем браузере.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#catalog">Каталог</a>
+        <a href="admin.html">Админ-панель</a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>PlayHub. Внешние игры принадлежат их авторам и открываются по ссылке на источник.</span>
+    </div>
+  </footer>
+
+</body>
+</html>
