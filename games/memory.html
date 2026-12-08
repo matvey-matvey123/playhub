@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Найди пару</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,#24204a,#0f1322 60%);color:#eef1f8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+    .wrap{width:min(560px,100%);text-align:center}
+    h1{margin:0 0 6px;font-size:28px}.sub{color:#9aa3ba;margin:0 0 16px;font-size:14px}
+    .hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+    .pill{background:#171d2f;border:1px solid #2a3352;padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px;margin:0 auto}
+    .card{aspect-ratio:1;border-radius:14px;border:1px solid #34406a;background:#1a2040;cursor:pointer;font-size:34px;display:flex;align-items:center;justify-content:center;position:relative;transform-style:preserve-3d;transition:transform .2s}
+    .card .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14px;backface-visibility:hidden}
+    .card .front{background:#232a46;color:#7f8ab0;font-size:26px}
+    .card .back{background:#2a2558;transform:rotateY(180deg)}
+    .card.flipped,.card.matched{transform:rotateY(180deg)}
+    .card.matched .back{background:#1f4a3a;border:1px solid #35c77a}
+    .actions{margin-top:18px}
+    button{background:#7c5cff;color:#fff;border:0;padding:11px 20px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+    .msg{min-height:24px;margin-top:12px;color:#9aa3ba;font-size:14px}
+    @media (max-width:420px){.card{font-size:28px}.grid{gap:8px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🧠 Найди пару</h1>
+    <p class="sub">Открывай карточки и ищи одинаковые.</p>
+    <div class="hud">
+      <div class="pill">Ходы: <span id="moves">0</span></div>
+      <div class="pill">Пары: <span id="pairs">0</span>/8</div>
+      <div class="pill">Время: <span id="time">0</span> с</div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="msg" id="msg">Найдите все пары.</div>
+    <div class="actions"><button id="restart">Заново</button></div>
+  </div>
+  <script>
+    (function(){
+      const icons=['🍎','🍕','🚀','🎧','🐱','⚽','🌟','🎲'];
+      let cards, open, matched, moves, seconds, timer, lock;
+      const grid=document.getElementById('grid');
+      function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+      function setup(){
+        cards = shuffle(icons.concat(icons)).map((icon, i)=>({id:i, icon, matched:false}));
+        open=[]; matched=0; moves=0; seconds=0; lock=false;
+        document.getElementById('moves').textContent='0';
+        document.getElementById('pairs').textContent='0';
+        document.getElementById('time').textContent='0';
+        document.getElementById('msg').textContent='Найдите все пары.';
+        clearInterval(timer); timer=setInterval(()=>{ seconds++; document.getElementById('time').textContent=seconds; },1000);
+        render();
+      }
+      function render(){
+        grid.innerHTML='';
+        cards.forEach((card, idx)=>{
+          const el=document.createElement('button');
+          el.className='card'+(card.matched?' matched':'')+(open.includes(idx)?' flipped':'');
+          el.innerHTML='<span class="face front">?</span><span class="face back">'+card.icon+'</span>';
+          el.addEventListener('click', ()=>flip(idx));
+          grid.appendChild(el);
+        });
+      }
+      function flip(idx){
+        if(lock) return;
+        const card=cards[idx];
+        if(card.matched || open.includes(idx)) return;
+        open.push(idx);
+        render();
+        if(open.length===2){
+          moves++; document.getElementById('moves').textContent=moves;
+          const [a,b]=open;
+          if(cards[a].icon===cards[b].icon){
+            cards[a].matched=true; cards[b].matched=true; matched++;
+            document.getElementById('pairs').textContent=matched;
+            open=[]; render();
+            if(matched===icons.length){
+              clearInterval(timer);
+              document.getElementById('msg').textContent='Готово! Вы нашли все пары за '+moves+' ходов и '+seconds+' с.';
+            }
+          } else {
+            lock=true;
+            setTimeout(()=>{ open=[]; lock=false; render(); }, 700);
+          }
+        }
+      }
+      document.getElementById('restart').addEventListener('click', setup);
+      setup();
+    })();
+  </script>
+</body>
+</html>
