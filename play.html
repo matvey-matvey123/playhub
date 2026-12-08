@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Игра — PlayHub</title>
+  <meta name="description" content="Мини-игра на PlayHub — браузерный каталог игр без рекламы.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M25 18l22 14-22 14z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="games.js" defer></script>
+  <script src="catalog-gen.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="play.js" defer></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="index.html" aria-label="PlayHub на главную">
+        <span class="brand-icon" aria-hidden="true">▶</span>
+        <span class="brand-name">Play<span class="accent">Hub</span></span>
+      </a>
+      <nav class="header-nav" style="margin-left:auto;">
+        <a class="nav-pill" href="index.html#catalog">Каталог</a>
+        <a class="nav-pill nav-pill-muted" href="admin.html">Админ-панель</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="play-layout">
+    <div class="wrap">
+      <div class="breadcrumbs">
+        <a href="index.html">Главная</a>
+        <span class="sep">/</span>
+        <a href="index.html#catalog">Каталог</a>
+        <span class="sep">/</span>
+        <span id="playCrumbs">Игра</span>
+      </div>
+
+      <div class="play-hero">
+        <img class="play-cover" id="playCover" alt="">
+        <div class="play-hero-info">
+          <div class="play-cat" id="playCat">Мини-игра</div>
+          <h1 class="play-title" id="playTitle">Загрузка...</h1>
+          <p class="play-desc" id="playDesc">Загрузка описания...</p>
+          <div class="play-stats-row">
+            <span class="pill" id="playStats">—</span>
+            <button class="btn btn-primary btn-sm" id="playRestart" type="button">Заново</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-status" id="playStatus" aria-live="polite">Загрузка игры...</div>
+      <div class="play-stage" id="playStage"></div>
+
+      <div class="play-note">
+        Это сгенерированная мини-игра PlayHub: тот же движок, но уникальные название, обложка и параметры.
+        <a href="index.html#catalog">← Вернуться в каталог</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div>
+        <div class="brand brand-sm"><span class="brand-icon" aria-hidden="true">▶</span><span class="brand-name">Play<span class="accent">Hub</span></span></div>
+        <p class="footer-note">Каталог браузерных игр без рекламы.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html#catalog">Каталог</a>
+        <a href="admin.html">Админ-панель</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
