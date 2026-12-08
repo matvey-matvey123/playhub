@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Реакция</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1322;color:#eef1f8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+    .wrap{width:min(640px,100%);text-align:center}
+    h1{margin:0 0 6px;font-size:28px}.sub{color:#9aa3ba;margin:0 0 16px;font-size:14px}
+    .pad{min-height:340px;border-radius:24px;border:1px solid #34406a;display:flex;align-items:center;justify-content:center;padding:30px;cursor:pointer;user-select:none;transition:background .15s}
+    .pad.wait{background:#3a2230}.pad.ready{background:#1f5a3d}.pad.too{background:#6a3a1f}.pad.idle{background:#1a2040}
+    .big{font-size:34px;font-weight:800;margin-bottom:10px}.small{color:#d7dced;font-size:16px;line-height:1.6}
+    .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+    .pill{background:#171d2f;border:1px solid #2a3352;padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px}
+    .hint{margin-top:14px;color:#9aa3ba;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>⚡ Реакция</h1>
+    <p class="sub">Нажми, когда экран станет зелёным.</p>
+    <div class="pad idle" id="pad" role="button" tabindex="0">
+      <div>
+        <div class="big" id="big">Нажми, чтобы начать</div>
+        <div class="small" id="small">Подожди красный сигнал, затем жми сразу на зелёный.</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="pill">Последний: <span id="last">—</span></div>
+      <div class="pill">Лучший: <span id="best">—</span></div>
+      <div class="pill">Попыток: <span id="tries">0</span></div>
+    </div>
+    <div class="hint">Можно кликать мышью, нажимать пробел или тапать по экрану.</div>
+  </div>
+  <script>
+    (function(){
+      const pad=document.getElementById('pad'), big=document.getElementById('big'), small=document.getElementById('small');
+      let state='idle', timer=null, start=0, best=null, tries=0;
+      function setState(s){ state=s; pad.className='pad '+s; }
+      function startWait(){
+        setState('wait');
+        big.textContent='Жди зелёный...';
+        small.textContent='Если нажмёшь слишком рано — попытка не засчитается.';
+        const delay = 1200 + Math.random()*2500;
+        timer = setTimeout(()=>{ setState('ready'); big.textContent='ЖМИ!'; small.textContent='Сейчас!'; start=performance.now(); }, delay);
+      }
+      function handle(){
+        if(state==='idle' || state==='too' || state==='result'){
+          clearTimeout(timer); startWait(); return;
+        }
+        if(state==='wait'){
+          clearTimeout(timer); setState('too');
+          big.textContent='Слишком рано';
+          small.textContent='Нажми, чтобы попробовать ещё раз.';
+          return;
+        }
+        if(state==='ready'){
+          const ms = Math.round(performance.now()-start);
+          tries++;
+          document.getElementById('tries').textContent=tries;
+          document.getElementById('last').textContent=ms+' мс';
+          if(best===null || ms<best){ best=ms; document.getElementById('best').textContent=best+' мс'; }
+          setState('result');
+          big.textContent=ms+' мс';
+          small.textContent=(ms<220?'Отличная реакция!':'Неплохо!')+' Нажми, чтобы сыграть ещё.';
+        }
+      }
+      pad.addEventListener('click', handle);
+      pad.addEventListener('keydown', (e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); handle(); } });
+      document.addEventListener('keydown', (e)=>{ if(e.key===' ' && e.target===document.body){ e.preventDefault(); handle(); } });
+    })();
+  </script>
+</body>
+</html>
