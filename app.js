@@ -207,7 +207,7 @@
       if (!pool.length) pool = base.slice();
       var pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
       if (!pick) {
-        heroFeatured.innerHTML = '<div class="feature-card"><div class="feature-art"><span>🎮</span></div><div class="feature-body"><div class="feature-title">Пока нет игр</div><p class="feature-desc">Добавьте первую игру через админ-панель.</p></div></div>';
+        heroFeatured.innerHTML = '<div class="feature-card"><div class="feature-art"><span>🎮</span></div><div class="feature-body"><div class="feature-title">Пока нет игр</div><p class="feature-desc">Скоро здесь появятся игры.</p></div></div>';
         return;
       }
       var artStyle = ' style="background:' + esc(gradientFor(pick.category || pick.title)) + '"';
